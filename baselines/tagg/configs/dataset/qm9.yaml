@@ -1,0 +1,5 @@
+# repro addition: QM9 as plain graphs (heavy-atom skeletons of the shared split; atom / bond types are
+# ignored by TAGG). Untested: we never trained TAGG on qm9.
+name: qm9
+remove_h: null
+datadir: "${oc.env:REPRO_DATA,'../../datasets'}/baselines/qm9/tagg/"   # repro: built by repro/baselines/prepare_baseline_data.sh

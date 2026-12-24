@@ -1,0 +1,5 @@
+name: comm20
+remove_h: null
+datadir: "${oc.env:REPRO_DATA,'../../datasets'}/baselines/comm20/construct"   # repro
+adaptive_loader: False
+fraction: 1.0

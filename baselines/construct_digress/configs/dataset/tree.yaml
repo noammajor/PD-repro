@@ -1,0 +1,6 @@
+# repro addition: the shared split's tree graphs (SPECTRE-style loader)
+name: tree
+remove_h: null
+datadir: "${oc.env:REPRO_DATA,'../../datasets'}/baselines/tree/construct"   # repro
+adaptive_loader: False
+fraction: 1.0

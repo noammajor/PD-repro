@@ -1,0 +1,8 @@
+# repro addition: QM9 heavy-atom skeletons of the shared split as plain graphs (atom / bond types
+# ignored), read by the SPECTRE-style loader (structure_only). Untested.
+name: qm9
+remove_h: null
+structure_only: True
+datadir: "${oc.env:REPRO_DATA,'../../datasets'}/baselines/qm9/construct"   # repro
+adaptive_loader: False
+fraction: 1.0

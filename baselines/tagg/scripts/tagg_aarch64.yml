@@ -1,0 +1,38 @@
+# TAGG environment for aarch64 GPU nodes such as NVIDIA GH200 (sm_90):
+#
+#   conda env create -f baselines/tagg/scripts/tagg_aarch64.yml -n tagg
+#
+# The x86 env (tagg.yaml: torch 2.0.1, CUDA 11.8) cannot be used on aarch64, so nothing is pinned.
+# torch comes from PyTorch's own aarch64 CUDA 13.0 wheels: conda-forge's aarch64 pytorch-gpu has no
+# sm_90 (GH200) kernels and fails with "vectorized_elementwise_kernel ... supports only sm_90" on
+# the first GPU op. The rest: conda-forge's current aarch64 builds. graph-tool and gudhi come from
+# conda-forge because pip has no aarch64 wheels of graph-tool. No pyemd: every build of it needs
+# numpy 1; analysis/dist_helper.py then uses POT for the same distance.
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - graph-tool
+  - gudhi
+  - pot
+  - rdkit
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu130
+      - torch
+      - torch_geometric
+      - pytorch_lightning
+      - torchmetrics
+      - hydra-core
+      - omegaconf
+      - overrides
+      - PyGSP
+      - eagerpy
+      - networkx
+      - scipy
+      - scikit-learn
+      - pandas
+      - matplotlib
+      - imageio
+      - tqdm
+      - wandb

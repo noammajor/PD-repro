@@ -1,0 +1,61 @@
+# tagg: the three baselines -- TAGG (baselines/tagg), ConStruct and DiGress, plain and "+ TAGG module"
+# (baselines/construct_digress) -- plus graph_tool, which SBM validity needs (evaluate.sh calls it in this env).
+# Target: Linux x86-64 + NVIDIA GPU with a CUDA 12.x driver (the cu121 torch wheels bundle their CUDA runtime).
+#   bash setup.sh            (or: mamba env create -f baselines/envs/tagg.yml)
+#
+# One environment for all three baselines. TAGG's own pins (python 3.9, torch 2.0.1) are replaced by
+# newer ones; TAGG runs unchanged on them (its code only needs the PyTorch Lightning 2.0 API).
+# pyemd 1.0.0 may fail to import under numpy 2; ConStruct's and TAGG's EMD then fall back to POT
+# (ot.emd2) automatically, with the same numbers.
+# ORCA (orbit MMD) is compiled at first use with the C++ compiler below.
+#
+# ---- aarch64 (e.g. NVIDIA GH200) ---------------------------------------------------------------------
+# These pins are for x86-64. baselines/tagg/scripts/tagg_aarch64.yml is the recipe for an aarch64 machine:
+#   * conda-forge only: python=3.11, graph-tool, gudhi, pot, rdkit, numpy, scipy, networkx, pandas,
+#     matplotlib, scikit-learn, imageio, tqdm, pip  (no pyemd: the POT fallback is used)
+#   * pip, torch from the CUDA 13.0 aarch64 wheels:
+#       --extra-index-url https://download.pytorch.org/whl/cu130   torch
+#     then torch_geometric, pytorch_lightning, torchmetrics, hydra-core, omegaconf, overrides, PyGSP,
+#     eagerpy, wandb  (unpinned)
+#   * i.e. replace the "torch==2.5.1" / cu121 lines below and drop pyemd.
+# -------------------------------------------------------------------------------------------------------
+name: tagg
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pip
+  - setuptools=80.9.0
+  - graph-tool=2.98          # SBM validity (conda-forge only; not pip-installable)
+  - numpy=2.2.6
+  - scipy=1.15.2
+  - networkx=3.4.2
+  - pandas=2.3.3
+  - matplotlib=3.10.8
+  - rdkit=2025.09.6
+  - pyemd=1.0.0
+  - pot=0.9                  # EMD fallback (TAGG pins 0.9.3)
+  - pyyaml
+  - tqdm
+  - cxx-compiler             # g++ for ORCA
+  - make
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu121
+      - torch==2.5.1
+      - torch-geometric==2.7.0
+      - pytorch-lightning==2.0.4
+      - lightning-utilities==0.15.2
+      - torchmetrics==1.8.2
+      - hydra-core==1.3.2
+      - omegaconf==2.3.0
+      - antlr4-python3-runtime==4.9.3
+      - overrides==7.7.0
+      - gudhi==3.11.0
+      - pygsp==0.6.1
+      - scikit-learn==1.7.2
+      - imageio==2.37.3
+      - eagerpy==0.29.0
+      - fcd==1.2.2
+      - wandb==0.24.0        # yanked on PyPI but installable; runs use wandb=disabled
+      - protobuf==6.33.4
+      - pytest==9.0.3

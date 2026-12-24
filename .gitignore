@@ -1,0 +1,11 @@
+/datasets/
+outputs/
+outputs_smoke/
+results/
+results_smoke/
+common/eval/orca/orca_bin
+**/orca/orca
+__pycache__/
+*.pyc
+.DS_Store
+wandb/

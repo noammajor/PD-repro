@@ -1,0 +1,5 @@
+name: enzymes
+remove_h: null
+datadir: "${oc.env:REPRO_DATA,'../../datasets'}/baselines/enzymes/construct"   # repro
+adaptive_loader: False
+fraction: 1.0

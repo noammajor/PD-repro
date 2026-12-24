@@ -1,0 +1,32 @@
+# @package _global_
+# repro addition, UNTESTED DEFAULT: ConStruct on the shared split's qm9. We never ran this
+# combination; values follow ConStruct's own qm9 config and our other runs.
+general:
+    name: 'construct_qm9'
+    wandb: 'disabled'
+    check_val_every_n_epochs: 5
+    samples_to_generate: 512
+    samples_to_save: 9
+    chains_to_save: 1
+    final_model_samples_to_generate: 354  # = test set size
+    final_model_samples_to_save: 20
+    final_model_chains_to_save: 10
+
+train:
+    n_epochs: 1000
+    batch_size: 512
+
+model:
+    diffusion_steps: 500
+    n_layers: 5
+    hidden_mlp_dims: {'X': 256, 'E': 128, 'y': 128}
+    hidden_dims: {'dx': 256, 'de': 64, 'dy': 64, 'n_head': 8, 'dim_ffX': 256, 'dim_ffE': 128, 'dim_ffy': 128}
+    rev_proj: False
+
+dataset:
+    name: qm9
+    remove_h: null
+    structure_only: True
+    datadir: "${oc.env:REPRO_DATA,'../../datasets'}/baselines/qm9/construct"   # repro
+    adaptive_loader: False
+    fraction: 1.0

@@ -1,0 +1,5 @@
+name: sbm
+remove_h: null
+datadir: "${oc.env:REPRO_DATA,'../../datasets'}/baselines/sbm/construct"   # repro
+adaptive_loader: False
+fraction: 1.0

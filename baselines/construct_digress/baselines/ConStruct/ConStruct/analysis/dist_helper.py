@@ -1,0 +1,192 @@
+###############################################################################
+#
+# Adapted from https://github.com/lrjconan/GRAN/ which in turn is adapted from https://github.com/JiaxuanYou/graph-generation
+#
+###############################################################################
+import numpy as np
+# repro: pyemd when it imports (its builds need numpy 1), else the same distance from POT, as in
+# TAGG's analysis/dist_helper.py (environments with numpy 2 and no working pyemd build); the original imported pyemd unconditionally.
+try:
+    from pyemd import emd as _pyemd_emd
+except ImportError:
+    _pyemd_emd = None
+import concurrent.futures
+from functools import partial
+from scipy.linalg import toeplitz
+
+def _emd(x, y, distance_mat):
+    """pyemd.emd when it is installed; otherwise the same earth mover's distance from POT.
+    Every caller passes histograms compute_mmd has normalised to sum 1, where the two agree."""
+    if _pyemd_emd is not None:
+        return _pyemd_emd(x, y, distance_mat)
+    import ot
+    # as pyemd's EMD-hat, the largest distance per unit of excess mass; the rest is the EMD of
+    # the two scaled to the smaller mass. Exact for equal masses, and compute_mmd's sum + 1e-6
+    # leaves them unequal only by about 1e-6 / (histogram total).
+    sx, sy = float(np.sum(x)), float(np.sum(y))
+    extra = float(np.max(distance_mat)) * abs(sx - sy)
+    m = min(sx, sy)
+    if m <= 0:
+        return extra
+    return float(ot.emd2(x * (m / sx), y * (m / sy), distance_mat)) + extra
+
+
+def emd(x, y, distance_scaling=1.0):
+    support_size = max(len(x), len(y))
+    d_mat = toeplitz(range(support_size)).astype(float)
+    distance_mat = d_mat / distance_scaling
+
+    # convert histogram values x and y to float, and make them equal len
+    x = x.astype(float)
+    y = y.astype(float)
+    if len(x) < len(y):
+        x = np.hstack((x, [0.0] * (support_size - len(x))))
+    elif len(y) < len(x):
+        y = np.hstack((y, [0.0] * (support_size - len(y))))
+
+    emd = _emd(x, y, distance_mat)
+    return emd
+
+
+def l2(x, y):
+    dist = np.linalg.norm(x - y, 2)
+    return dist
+
+
+def emd(x, y, sigma=1.0, distance_scaling=1.0):
+    """EMD
+    Args:
+        x, y: 1D pmf of two distributions with the same support
+        sigma: standard deviation
+    """
+    support_size = max(len(x), len(y))
+    d_mat = toeplitz(range(support_size)).astype(float)
+    distance_mat = d_mat / distance_scaling
+
+    # convert histogram values x and y to float, and make them equal len
+    x = x.astype(float)
+    y = y.astype(float)
+    if len(x) < len(y):
+        x = np.hstack((x, [0.0] * (support_size - len(x))))
+    elif len(y) < len(x):
+        y = np.hstack((y, [0.0] * (support_size - len(y))))
+
+    return np.abs(_emd(x, y, distance_mat))
+
+
+def gaussian_emd(x, y, sigma=1.0, distance_scaling=1.0):
+    """Gaussian kernel with squared distance in exponential term replaced by EMD
+    Args:
+        x, y: 1D pmf of two distributions with the same support
+        sigma: standard deviation
+    """
+    support_size = max(len(x), len(y))
+    d_mat = toeplitz(range(support_size)).astype(float)
+    distance_mat = d_mat / distance_scaling
+
+    # convert histogram values x and y to float, and make them equal len
+    x = x.astype(float)
+    y = y.astype(float)
+    if len(x) < len(y):
+        x = np.hstack((x, [0.0] * (support_size - len(x))))
+    elif len(y) < len(x):
+        y = np.hstack((y, [0.0] * (support_size - len(y))))
+
+    emd = _emd(x, y, distance_mat)
+    return np.exp(-emd * emd / (2 * sigma * sigma))
+
+
+def gaussian(x, y, sigma=1.0):
+    support_size = max(len(x), len(y))
+    # convert histogram values x and y to float, and make them equal len
+    x = x.astype(float)
+    y = y.astype(float)
+    if len(x) < len(y):
+        x = np.hstack((x, [0.0] * (support_size - len(x))))
+    elif len(y) < len(x):
+        y = np.hstack((y, [0.0] * (support_size - len(y))))
+
+    dist = np.linalg.norm(x - y, 2)
+    return np.exp(-dist * dist / (2 * sigma * sigma))
+
+
+def gaussian_tv(x, y, sigma=1.0):
+    support_size = max(len(x), len(y))
+    # convert histogram values x and y to float, and make them equal len
+    x = x.astype(float)
+    y = y.astype(float)
+    if len(x) < len(y):
+        x = np.hstack((x, [0.0] * (support_size - len(x))))
+    elif len(y) < len(x):
+        y = np.hstack((y, [0.0] * (support_size - len(y))))
+
+    dist = np.abs(x - y).sum() / 2.0
+    return np.exp(-dist * dist / (2 * sigma * sigma))
+
+
+def kernel_parallel_unpacked(x, samples2, kernel):
+    d = 0
+    for s2 in samples2:
+        d += kernel(x, s2)
+    return d
+
+
+def kernel_parallel_worker(t):
+    return kernel_parallel_unpacked(*t)
+
+
+def disc(samples1, samples2, kernel, is_cross_term, is_parallel=True, *args, **kwargs):
+    """Discrepancy between 2 samples"""
+    d = 0
+
+    if not is_parallel:
+        for s1 in samples1:
+            for s2 in samples2:
+                d += kernel(s1, s2, *args, **kwargs)
+    else:
+        with concurrent.futures.ThreadPoolExecutor() as executor:
+            for dist in executor.map(
+                kernel_parallel_worker,
+                [(s1, samples2, partial(kernel, *args, **kwargs)) for s1 in samples1],
+            ):
+                d += dist
+
+    if len(samples1) * len(samples2) > 0:
+        if is_cross_term:
+            d /= len(samples1) * len(samples2)
+        else:
+            d /= len(samples1) * (len(samples2) - 1)
+    else:
+        d = 1e6
+    return d
+
+
+def compute_mmd(
+    samples1, samples2, kernel, is_hist=True, biased_estimate=True, *args, **kwargs
+):
+    """MMD between two samples"""
+    # normalize histograms into pmf
+    if is_hist:
+        samples1 = [s1 / (np.sum(s1) + 1e-6) for s1 in samples1]
+        samples2 = [s2 / (np.sum(s2) + 1e-6) for s2 in samples2]
+
+    # unbiased estimate: https://jmlr.csail.mit.edu/papers/v13/gretton12a.html
+    if biased_estimate:
+        is_cross_term = [True] * 3
+    else:
+        is_cross_term = [False] * 2 + [True]
+
+    return (
+        disc(samples1, samples1, kernel, is_cross_term[0], *args, **kwargs)
+        + disc(samples2, samples2, kernel, is_cross_term[1], *args, **kwargs)
+        - 2 * disc(samples1, samples2, kernel, is_cross_term[2], *args, **kwargs)
+    )
+
+
+def compute_emd(samples1, samples2, kernel, is_hist=True, *args, **kwargs):
+    """EMD between average of two samples"""
+    # normalize histograms into pmf
+    if is_hist:
+        samples1 = [np.mean(samples1)]
+        samples2 = [np.mean(samples2)]
+    return disc(samples1, samples2, kernel, *args, **kwargs), [samples1[0], samples2[0]]

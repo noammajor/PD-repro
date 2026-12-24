@@ -1,0 +1,31 @@
+# @package _global_
+defaults:
+  - override /dataset: qm9
+
+# repro addition, UNTESTED DEFAULT: QM9 heavy-atom skeletons (<= 9 nodes) as plain graphs, read from the
+# shared split like the GFlowNet's datasets. We never trained TAGG on qm9; the architecture is the
+# small-graph one (comm20 / enzymes: 8 layers, 500 steps), alpha_1 / alpha_2 are TAGG's defaults.
+general:
+    name : 'qm9'
+    gpus : 1
+    wandb: 'disabled'
+    resume: null
+    test_only: null
+    check_val_every_n_epochs: 10
+    sample_every_val: 10
+    samples_to_generate: 64
+    samples_to_save: 9
+    chains_to_save: 1
+    final_model_samples_to_generate: 354    # = shared test split size
+    final_model_samples_to_save: 20
+    final_model_chains_to_save: 10
+train:
+    n_epochs: 200
+    batch_size: 512
+    save_model: True
+model:
+    diffusion_steps: 500
+    n_layers: 8
+    lambda_train: [1, 0]          # alpha_1
+    use_pdm_loss: 0.001           # alpha_2
+    extra_features: 'all'

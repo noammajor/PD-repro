@@ -1,0 +1,3 @@
+name: ego
+remove_h: null
+datadir: "${oc.env:REPRO_DATA,'../../datasets'}/baselines/ego/tagg/"   # repro: built by repro/baselines/prepare_baseline_data.sh

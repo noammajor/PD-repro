@@ -1,0 +1,6 @@
+# repro addition: the shared split's lobster graphs (SPECTRE-style loader)
+name: lobster
+remove_h: null
+datadir: "${oc.env:REPRO_DATA,'../../datasets'}/baselines/lobster/construct"   # repro
+adaptive_loader: False
+fraction: 1.0

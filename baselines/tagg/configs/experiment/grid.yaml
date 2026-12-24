@@ -1,0 +1,39 @@
+# @package _global_
+defaults:
+  - override /dataset: grid
+
+# Grid: 2D grids 10..19 x 10..19 (100-361 nodes).
+# Not in the TAGG paper: the GFlowNet's graphs and splits (ConStruct's), read from
+# <repo>/data/grid/processed/ by datasets/spectre_dataset_tda.py. Architecture from
+# ConStruct's tree/lobster configs (small graphs) or TAGG's SBM config (large graphs);
+# batch size shrinks with the largest graph. alpha_1 / alpha_2 are TAGG's defaults.
+general:
+    name : 'grid'
+    gpus : 1
+    wandb: 'online'
+    resume: null            # If resume, path to ckpt file from outputs directory in main directory
+    test_only: null
+    check_val_every_n_epochs: 100
+    sample_every_val: 4
+    samples_to_generate: 20
+    samples_to_save: 9
+    chains_to_save: 1
+    final_model_samples_to_generate: 20    # about the test set size
+    final_model_samples_to_save: 20
+    final_model_chains_to_save: 10
+train:
+    n_epochs: 1000
+    batch_size: 6
+    save_model: True
+model:
+    diffusion_steps: 1000
+    n_layers: 8
+    lambda_train: [1, 0]          # alpha_1
+    use_pdm_loss: 0.001           # alpha_2 (swept in our experiments)
+    extra_features: 'all'
+
+    # Do not set hidden_mlp_E, dim_ffE too high, computing large tensors on the edges is costly
+    hidden_mlp_dims: { 'X': 128, 'E': 64, 'y': 128 }
+
+    # The dimensions should satisfy dx % n_head == 0
+    hidden_dims: { 'dx': 256, 'de': 64, 'dy': 64, 'dv': 64, 'n_head': 8, 'dim_ffX': 256, 'dim_ffE': 64, 'dim_ffy': 256 }

@@ -1,0 +1,44 @@
+# pdgraph: PD-GFN (topo_gfn, filt_gfn), PD-Diffusion (pd_construct + the ConStruct code it imports),
+# the exact solvers (CP-SAT via OR-Tools, Algorithm 3), the shared-split builder, evaluation and plots.
+# Target: Linux x86-64 + NVIDIA GPU with a CUDA 12.x driver (the CUDA 12.1 torch wheels are self-contained).
+#   bash setup.sh            (or: mamba env create -f common/envs/pdgraph.yml)
+#
+# pytorch-lightning is pinned to 2.0.4 because the PD-Diffusion checkpoints were saved with it.
+# Optional, installed by setup.sh if possible: eden (EDeN, NSPDK MMD for qm9). graph_tool (SBM
+# validity) is NOT here: it lives in the tagg env, and evaluate.sh calls it there.
+# ORCA (orbit MMD) is compiled from common/eval/orca/orca.cpp with the C++ compiler below.
+name: pdgraph
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pip
+  - numpy=2.2
+  - scipy=1.15
+  - networkx=3.4
+  - pandas=2.2
+  - matplotlib=3.10
+  - scikit-learn=1.6
+  - pot=0.9
+  - imageio=2.37
+  - pyyaml
+  - tqdm
+  - pytest
+  - cxx-compiler          # g++ for ORCA (exported as $CXX inside the env)
+  - make
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu121
+      - torch==2.5.1
+      - torch-geometric==2.7.0
+      - pytorch-lightning==2.0.4
+      - torchmetrics==1.8.2
+      - hydra-core==1.3.2
+      - omegaconf==2.3.0
+      - wandb==0.24.0
+      - protobuf==6.33.4
+      - ortools==9.15.6755
+      - gudhi==3.11.0
+      - pygsp==0.6.1
+      - rdkit==2025.3.6     # from pip, so fcd's pip requirement 'rdkit' is satisfied by this same copy
+      - fcd==1.2.2
+      - fcd-torch==1.0.7
